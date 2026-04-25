@@ -268,6 +268,37 @@ The server communicates over stdio only. Launching it directly in a terminal is 
 
 ---
 
+## Claude Code Skill
+
+The `skills/` directory contains a `/sep` skill for [Claude Code](https://claude.ai/code) that gives Claude a structured research workflow on top of this MCP server.
+
+### Install
+
+Copy the skill file to your Claude Code skills directory:
+
+```bash
+cp skills/sep.md ~/.claude/skills/sep.md
+```
+
+### Usage
+
+```
+/sep free will
+/sep what is the difference between act and rule consequentialism?
+/sep                    # picks a random entry
+```
+
+Claude will search SEP, read the most relevant article(s), and return a structured overview covering the main positions, key thinkers, open debates, and further reading suggestions.
+
+### How it works
+
+1. Calls `sep_search` with your query (or `sep_random_entry` if no query is given)
+2. Selects the most relevant entry (or two, if the topic is ambiguous)
+3. Calls `sep_get_entry`; follows up with targeted `section` reads for long articles
+4. Synthesizes an overview — direct answer first if you asked a specific question, then broader context
+
+---
+
 ## Project Structure
 
 ```text
@@ -279,6 +310,8 @@ The server communicates over stdio only. Launching it directly in a terminal is 
 ├── tools/
 │   ├── definitions.py    # MCP tool schemas
 │   └── handlers.py       # Tool implementations
+├── skills/
+│   └── sep.md            # Claude Code /sep skill
 └── pyproject.toml
 ```
 

@@ -102,27 +102,48 @@ Notes:
 ## Requirements
 
 - Python 3.12+
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/) (recommended) or `pip`
 - Network access to `https://plato.stanford.edu`
 
-## Installation
+## Setup
 
-### With `uv`
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/your-username/philosophy_mcp.git
+cd philosophy_mcp
+```
+
+### 2. Install dependencies
+
+**With `uv` (recommended)**
 
 ```bash
 uv sync
 ```
 
-### With `pip`
+`uv` creates and manages the virtual environment automatically. No activation step is needed — all subsequent `uv run` commands use it transparently.
+
+**With `pip`**
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate        # macOS / Linux
+# .venv\Scripts\activate         # Windows
 pip install -e .
 ```
 
-## Configuration
+### 3. (Optional) Configure environment variables
 
-Environment variables are loaded from `.env` if present.
+Copy the example below into a `.env` file at the project root and adjust as needed:
+
+```env
+REQUEST_TIMEOUT=30
+DEFAULT_SEARCH_RESULTS=10
+USER_AGENT=philosophy-mcp/1.0
+```
+
+All variables have built-in defaults, so `.env` is optional.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -134,45 +155,118 @@ Environment variables are loaded from `.env` if present.
 | `DEFAULT_NEW_ENTRIES` | `20` | Default result count for `sep_new_entries` |
 | `MAX_SEARCH_RESULTS` | `50` | Hard cap for `sep_search` results |
 
-Example `.env`:
-
-```env
-REQUEST_TIMEOUT=30
-DEFAULT_SEARCH_RESULTS=10
-USER_AGENT=philosophy-mcp/1.0
-```
-
-## Running the Server
-
-Run the MCP server over stdio:
-
-```bash
-python main.py
-```
-
-Or with `uv`:
+### 4. Verify the server starts
 
 ```bash
 uv run python main.py
 ```
 
-## Example MCP Client Configuration
+The process should start and block — it is waiting for a client to connect over stdio. Press `Ctrl-C` to stop. If it exits immediately with a traceback, check that dependencies installed correctly.
 
-Example configuration for a host that launches local MCP servers:
+---
+
+## Connecting to an MCP client
+
+### Claude Desktop
+
+Claude Desktop reads its MCP server list from a JSON config file.
+
+**Config file location**
+
+| Platform | Path |
+| --- | --- |
+| macOS | `~/Library/Application Support/Claude/claude_desktop_config.json` |
+| Windows | `%APPDATA%\Claude\claude_desktop_config.json` |
+
+Open the file (create it if it does not exist) and add the `philosophy` server under `mcpServers`:
+
+**Using `uv` (recommended)**
 
 ```json
 {
-	"mcpServers": {
-		"philosophy": {
-			"command": "uv",
-			"args": ["run", "python", "main.py"],
-			"cwd": "/absolute/path/to/philosophy_mcp"
-		}
-	}
+  "mcpServers": {
+    "philosophy": {
+      "command": "uv",
+      "args": ["run", "python", "main.py"],
+      "cwd": "/absolute/path/to/philosophy_mcp"
+    }
+  }
 }
 ```
 
-If you are not using `uv`, point the client at your virtual environment's Python executable instead.
+**Using a virtualenv Python directly**
+
+```json
+{
+  "mcpServers": {
+    "philosophy": {
+      "command": "/absolute/path/to/philosophy_mcp/.venv/bin/python",
+      "args": ["main.py"],
+      "cwd": "/absolute/path/to/philosophy_mcp"
+    }
+  }
+}
+```
+
+Replace `/absolute/path/to/philosophy_mcp` with the actual path on your machine (e.g. `/home/alice/projects/philosophy_mcp` or `C:\Users\Alice\projects\philosophy_mcp`).
+
+After saving the file, **restart Claude Desktop**. The tools will appear in the tool list and Claude will call them automatically when relevant.
+
+---
+
+### VS Code (Claude extension or Cline)
+
+If you are using an MCP-capable VS Code extension, add the server to your workspace or user `settings.json`:
+
+```json
+{
+  "mcp.servers": {
+    "philosophy": {
+      "command": "uv",
+      "args": ["run", "python", "main.py"],
+      "cwd": "/absolute/path/to/philosophy_mcp"
+    }
+  }
+}
+```
+
+Reload the window (`Ctrl+Shift+P` → **Developer: Reload Window**) after saving.
+
+---
+
+### Claude Code (CLI)
+
+Add the server to your project's `.claude/settings.json` or the global `~/.claude/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "philosophy": {
+      "command": "uv",
+      "args": ["run", "python", "main.py"],
+      "cwd": "/absolute/path/to/philosophy_mcp"
+    }
+  }
+}
+```
+
+Then start Claude Code from any directory — the philosophy tools will be available in every session.
+
+---
+
+## Running the server manually
+
+```bash
+# uv
+uv run python main.py
+
+# activated virtualenv
+python main.py
+```
+
+The server communicates over stdio only. Launching it directly in a terminal is useful for confirming it starts without errors, but actual tool calls must come from an MCP client.
+
+---
 
 ## Project Structure
 
